@@ -1,0 +1,102 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-vx-bg: #080808;
+  --color-vx-surface: #151515;
+  --color-vx-surface-2: #1C1C1C;
+  --color-vx-border: #292929;
+  --color-vx-gold: #FFD000;
+  --color-vx-gold-hover: #FFDC40;
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html, body {
+    background-color: #080808;
+    color: #FFFFFF;
+    font-family: var(--font-body);
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* Light mode subtle override when user selects Light appearance */
+html:not(.dark),
+html:not(.dark) body {
+  background-color: #F4F4F5;
+  color: #111111;
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0D0D0D;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2C2C2C;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #FFD000;
+}
+
+.vx-panel {
+  background: rgba(21, 21, 21, 0.88);
+  border: 1px solid #292929;
+}
+
+.vx-glass {
+  background: rgba(21, 21, 21, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid #292929;
+}
+
+.vx-card-hover {
+  transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+              transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.vx-card-hover:hover {
+  border-color: rgba(255, 208, 0, 0.55);
+  background-color: #1A1A1A;
+}
+
+.vx-gold-shadow {
+  box-shadow: 0 0 24px rgba(255, 208, 0, 0.18);
+}
+
+@keyframes vx-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-vx-fade-in {
+  animation: vx-fade-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-vx-fade-in {
+    animation: none !important;
+  }
+}

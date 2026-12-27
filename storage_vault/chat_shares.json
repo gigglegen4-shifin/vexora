@@ -1,0 +1,19 @@
+{
+  "vxc_bb42b09064620b4969a883d2": {
+    "token": "vxc_bb42b09064620b4969a883d2",
+    "title": "Share Smoke Test",
+    "createdAt": "2026-12-25T05:54:16.588Z",
+    "messages": [
+      {
+        "role": "user",
+        "text": "hi",
+        "timestamp": "2026-12-25T05:54:16.588Z"
+      },
+      {
+        "role": "assistant",
+        "text": "hello!",
+        "timestamp": "2026-12-25T05:54:16.588Z"
+      }
+    ]
+  }
+}

@@ -1,0 +1,417 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core identity & validation helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'gigglegen4@gmail.com' ||
+        (
+          exists(/databases/$(database)/documents/userProfiles/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/userProfiles/$(request.auth.uid)).data.role == 'admin'
+        )
+      );
+    }
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+    function isOptString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+    function isOptNumber(data, field) {
+      return !(field in data) || (data[field] is number && data[field] >= 0);
+    }
+    function isOptBool(data, field) {
+      return !(field in data) || (data[field] is bool);
+    }
+    function isOptStringList(data, field, maxLen) {
+      return !(field in data) || (
+        data[field] is list &&
+        data[field].size() <= maxLen &&
+        (data[field].size() == 0 || data[field][0] is string)
+      );
+    }
+
+    // Entity validation blueprints
+    function isValidUserProfile(data) {
+      return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.email is string && data.email.size() <= 200 &&
+        data.role in ['user', 'admin'] &&
+        data.status in ['active', 'suspended'] &&
+        data.storageQuotaBytes is number && data.storageQuotaBytes >= 0 &&
+        data.storageUsedBytes is number && data.storageUsedBytes >= 0 &&
+        isOptString(data, 'photoUrl', 1000) &&
+        isOptString(data, 'bio', 500) &&
+        (!( 'themePreference' in data ) || data.themePreference in ['dark', 'light']) &&
+        isOptBool(data, 'notifyUploads') &&
+        isOptBool(data, 'notifyStorage') &&
+        isOptBool(data, 'notifyAi') &&
+        (!( 'defaultSharePermission' in data ) || data.defaultSharePermission in ['view', 'download']) &&
+        isOptNumber(data, 'trashRetentionDays');
+    }
+
+    function isValidMediaItem(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 240 &&
+        isOptString(data, 'originalName', 240) &&
+        data.category in ['image', 'video', 'document', 'audio', 'archive', 'other'] &&
+        data.mimeType is string && data.mimeType.size() <= 160 &&
+        isOptString(data, 'extension', 24) &&
+        data.sizeBytes is number && data.sizeBytes >= 0 &&
+        data.storageKey is string && data.storageKey.size() <= 200 &&
+        isOptBool(data, 'hasThumbnail') &&
+        isOptString(data, 'sha256', 64) &&
+        isOptString(data, 'folderId', 128) &&
+        isOptString(data, 'description', 1500) &&
+        isOptStringList(data, 'tags', 25) &&
+        isOptNumber(data, 'width') &&
+        isOptNumber(data, 'height') &&
+        isOptNumber(data, 'durationSec') &&
+        data.isFavorite is bool &&
+        data.isTrashed is bool &&
+        isOptNumber(data, 'watchProgressSec') &&
+        data.source in ['upload', 'ai_image', 'ai_video', 'tool_export'] &&
+        isOptString(data, 'aiPrompt', 2000);
+    }
+
+    function isValidFolder(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.parentId is string && data.parentId.size() <= 128 &&
+        data.color is string && data.color.size() <= 20 &&
+        data.icon is string && data.icon.size() <= 40 &&
+        isOptString(data, 'description', 500) &&
+        data.isFavorite is bool &&
+        data.isTrashed is bool;
+    }
+
+    function isValidCollection(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        isOptString(data, 'description', 600) &&
+        isOptString(data, 'coverItemId', 128) &&
+        data.visibility in ['private', 'shared'] &&
+        isOptStringList(data, 'itemIds', 200) &&
+        isOptStringList(data, 'promptIds', 100) &&
+        data.isTrashed is bool;
+    }
+
+    function isValidPrompt(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 4000 &&
+        data.category is string && data.category.size() <= 60 &&
+        isOptStringList(data, 'tags', 20) &&
+        data.isFavorite is bool &&
+        data.usageCount is number && data.usageCount >= 0;
+    }
+
+    function isValidShareLink(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.targetId is string && data.targetId.size() <= 128 &&
+        data.targetType in ['file', 'folder', 'collection'] &&
+        data.targetName is string && data.targetName.size() <= 240 &&
+        data.token is string && data.token.size() >= 8 && data.token.size() <= 128 &&
+        data.permission in ['view', 'download'] &&
+        data.hasPassword is bool &&
+        isOptString(data, 'expiresAt', 64) &&
+        data.revoked is bool &&
+        data.downloadCount is number && data.downloadCount >= 0;
+    }
+
+    function isValidBackup(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.backupId is string && data.backupId.size() <= 128 &&
+        data.label is string && data.label.size() <= 160 &&
+        data.status in ['completed', 'failed'] &&
+        data.itemCount is number && data.itemCount >= 0 &&
+        data.sizeBytes is number && data.sizeBytes >= 0 &&
+        isOptString(data, 'downloadPath', 300) &&
+        isOptString(data, 'errorMessage', 500);
+    }
+
+    function isValidNotification(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        data.message is string && data.message.size() <= 500 &&
+        data.type in ['upload', 'storage', 'ai', 'share', 'backup', 'security', 'system'] &&
+        data.severity in ['info', 'success', 'warning', 'error'] &&
+        data.isRead is bool;
+    }
+
+    function isValidActivityLog(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.action is string && data.action.size() <= 80 &&
+        data.targetName is string && data.targetName.size() <= 240 &&
+        data.targetType is string && data.targetType.size() <= 40 &&
+        isOptString(data, 'details', 400);
+    }
+
+    function isValidAiGeneration(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.kind in ['chat', 'image', 'video', 'prompt', 'analyze'] &&
+        data.model is string && data.model.size() <= 100 &&
+        data.prompt is string && data.prompt.size() <= 3000 &&
+        isOptString(data, 'outputSummary', 4000) &&
+        isOptString(data, 'savedMediaId', 128) &&
+        data.status in ['completed', 'failed'];
+    }
+
+    function isValidContactMessage(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.email is string && data.email.size() <= 200 &&
+        data.subject is string && data.subject.size() <= 160 &&
+        data.message is string && data.message.size() >= 1 && data.message.size() <= 2500;
+    }
+
+    // 1. User profiles (PII protected: owner or admin only; users cannot self-promote role or quota)
+    match /userProfiles/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) && isVerified() &&
+        request.auth.uid == uid &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isValidUserProfile(incoming()) &&
+        (
+          (incoming().role == 'admin' && request.auth.token.email == 'gigglegen4@gmail.com') ||
+          (incoming().role == 'user' && incoming().status == 'active')
+        );
+      allow update: if isValidId(uid) && isVerified() && isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(uid) &&
+            incoming().role == existing().role &&
+            incoming().status == existing().status &&
+            incoming().storageQuotaBytes == existing().storageQuotaBytes &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'photoUrl', 'bio', 'themePreference',
+              'notifyUploads', 'notifyStorage', 'notifyAi',
+              'defaultSharePermission', 'trashRetentionDays',
+              'storageUsedBytes', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    // 2. Media items
+    match /mediaItems/{itemId} {
+      allow get: if isValidId(itemId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(itemId) && isVerified() &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isValidMediaItem(incoming());
+      allow update: if isValidId(itemId) && isVerified() && isValidMediaItem(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(existing().ownerId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'folderId', 'description', 'tags', 'isFavorite',
+              'isTrashed', 'trashedAt', 'lastOpenedAt', 'watchProgressSec',
+              'hasThumbnail', 'width', 'height', 'durationSec', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(itemId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // 3. Folders
+    match /folders/{folderId} {
+      allow get: if isValidId(folderId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(folderId) && isVerified() &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isValidFolder(incoming());
+      allow update: if isValidId(folderId) && isVerified() && isValidFolder(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(existing().ownerId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'parentId', 'color', 'icon', 'description',
+              'isFavorite', 'isTrashed', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(folderId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // 4. Collections
+    match /collections/{collectionId} {
+      allow get: if isValidId(collectionId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(collectionId) && isVerified() &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isValidCollection(incoming());
+      allow update: if isValidId(collectionId) && isVerified() && isValidCollection(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(existing().ownerId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'description', 'coverItemId', 'visibility',
+              'itemIds', 'promptIds', 'isTrashed', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(collectionId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // 5. Prompts
+    match /prompts/{promptId} {
+      allow get: if isValidId(promptId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(promptId) && isVerified() &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isValidPrompt(incoming());
+      allow update: if isValidId(promptId) && isVerified() && isValidPrompt(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(existing().ownerId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'content', 'category', 'tags',
+              'isFavorite', 'usageCount', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(promptId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // 6. Share links
+    match /shareLinks/{linkId} {
+      allow get: if isValidId(linkId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(linkId) && isVerified() &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        isValidShareLink(incoming());
+      allow update: if isValidId(linkId) && isVerified() && isValidShareLink(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          isAdmin() ||
+          (
+            isOwner(existing().ownerId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'revoked', 'permission', 'expiresAt', 'downloadCount'
+            ])
+          )
+        );
+      allow delete: if isValidId(linkId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // 7. Backups
+    match /backups/{backupDocId} {
+      allow get: if isValidId(backupDocId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(backupDocId) && isVerified() &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        isValidBackup(incoming());
+      allow delete: if isValidId(backupDocId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // 8. Notifications
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(notificationId) && isVerified() &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        isValidNotification(incoming());
+      allow update: if isValidId(notificationId) && isVerified() && isValidNotification(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        isOwner(existing().ownerId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['isRead']);
+      allow delete: if isValidId(notificationId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // 9. Activity Logs (append-only for users)
+    match /activityLogs/{logId} {
+      allow get: if isValidId(logId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(logId) && isVerified() &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        isValidActivityLog(incoming());
+      allow delete: if isValidId(logId) && isAdmin();
+    }
+
+    // 10. AI Generations
+    match /aiGenerations/{genId} {
+      allow get: if isValidId(genId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(genId) && isVerified() &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        isValidAiGeneration(incoming());
+      allow update: if isValidId(genId) && isVerified() && isValidAiGeneration(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        isOwner(existing().ownerId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['savedMediaId']);
+      allow delete: if isValidId(genId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // 11. Contact messages
+    match /contactMessages/{msgId} {
+      allow get: if isValidId(msgId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(msgId) && isVerified() &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        isValidContactMessage(incoming());
+      allow delete: if isValidId(msgId) && isAdmin();
+    }
+  }
+}

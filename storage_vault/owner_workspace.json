@@ -1,0 +1,103 @@
+{
+  "profile": {
+    "uid": "owner-vault",
+    "displayName": "VEXORA Owner",
+    "email": "gigglegen4@gmail.com",
+    "photoUrl": "",
+    "role": "admin",
+    "status": "active",
+    "storageQuotaBytes": 0,
+    "storageUsedBytes": 0,
+    "bio": "",
+    "themePreference": "dark",
+    "notifyUploads": true,
+    "notifyStorage": true,
+    "notifyAi": true,
+    "defaultSharePermission": "view",
+    "trashRetentionDays": 30,
+    "aiLanguage": "auto",
+    "aiStyle": "friendly",
+    "aiLength": "balanced",
+    "aiCustomInstructions": "",
+    "aiMemoryEnabled": true,
+    "createdAt": "2026-12-25T05:40:06.857Z",
+    "updatedAt": "2026-12-25T05:54:16.574Z"
+  },
+  "mediaItems": [],
+  "folders": [],
+  "collections": [],
+  "prompts": [],
+  "shareLinks": [],
+  "backups": [],
+  "notifications": [],
+  "activityLogs": [
+    {
+      "ownerId": "owner-vault",
+      "action": "AI Generation",
+      "targetName": "chat",
+      "targetType": "ai",
+      "details": "gemini-helium",
+      "id": "vx_2d526233f1c4734a",
+      "createdAt": "2026-12-25T05:56:07.122Z",
+      "updatedAt": "2026-12-25T05:56:07.122Z"
+    },
+    {
+      "ownerId": "owner-vault",
+      "action": "AI Generation",
+      "targetName": "chat",
+      "targetType": "ai",
+      "details": "gemini-helium",
+      "id": "vx_1218326a7e5c066c",
+      "createdAt": "2026-12-25T05:41:45.151Z",
+      "updatedAt": "2026-12-25T05:41:45.151Z"
+    },
+    {
+      "ownerId": "owner-vault",
+      "action": "AI Generation",
+      "targetName": "chat",
+      "targetType": "ai",
+      "details": "gemini-helium",
+      "id": "vx_7a0fb89c4d0e1ec5",
+      "createdAt": "2026-12-25T05:40:06.932Z",
+      "updatedAt": "2026-12-25T05:40:06.932Z"
+    }
+  ],
+  "aiGenerations": [
+    {
+      "ownerId": "owner-vault",
+      "kind": "chat",
+      "model": "gemini-helium",
+      "prompt": "നിങ്ങൾക്ക് മലയാളം അറിയാമോ?",
+      "outputSummary": "Rate limit or free-tier quota exceeded for this model. Select a billing-enabled API key in Settings > Secrets for higher capacity.",
+      "status": "failed",
+      "id": "vx_1a96f840a64d744d",
+      "createdAt": "2026-12-25T05:56:07.043Z",
+      "updatedAt": "2026-12-25T05:56:07.043Z"
+    },
+    {
+      "ownerId": "owner-vault",
+      "kind": "chat",
+      "model": "gemini-helium",
+      "prompt": "in mlm",
+      "outputSummary": "Got it—building **Sugellee** in the **MLM / Network Marketing** space!\n\nTo stand out today, modern MLM brands win by ditching the pushy \"salesy\" vibe and leaning into **clean branding, genuine product value, and empowering community culture**.\n\nHere are a few starter angles to get us rolling, plus what I can build for you next:\n\n### 1. Brand Positioning Ideas\n* **Elevated & Lifestyle:** *\"Sugellee — Glow, Grow, & Build Together.\"*\n* **Community-First:** *\"Your Circle. Your Brand. Your Future.\"*\n* **Empowerment:** *\"Real Products. Real Freedom. Real Results.\"*\n\n### 2. Core Content Pillars for Distributors\n* **Product Proof:** Short-form unboxing, texture shots, daily routine reels.\n* **Lifestyle & Behind-the-Scenes:** Coffee chats, team calls, flexible workdays.\n* **Social Proof & Stories:** Real customer/partner wins (keeping claims honest and compliant).\n\n---\n\n### How do you want to kick this off?\nJust reply with a quick number (and tell me **what product category** Sugellee sells—e.g",
+      "status": "completed",
+      "id": "vx_1bac7d8ef5c2c395",
+      "createdAt": "2026-12-25T05:41:45.081Z",
+      "updatedAt": "2026-12-25T05:41:45.081Z"
+    },
+    {
+      "ownerId": "owner-vault",
+      "kind": "chat",
+      "model": "gemini-helium",
+      "prompt": "sugellee",
+      "outputSummary": "Hey! I’m VEXORA AI, your creative director and workspace assistant.\n\nIt looks like you sent **“sugellee”**—is that a brand name, a project title, or a concept you’d like to build out? Let me know what you have in mind, and I can help you with:\n\n- **Branding & Identity** (taglines, positioning, visual direction)\n- **Image & Video Prompts** (ready-to-use prompts for AI generators)\n- **Marketing Copy & Scripts** (social posts, ad hooks, video scripts)\n\nWhat are we creating today?",
+      "status": "completed",
+      "id": "vx_e2f233364e66ddc1",
+      "createdAt": "2026-12-25T05:40:06.857Z",
+      "updatedAt": "2026-12-25T05:40:06.857Z"
+    }
+  ],
+  "contactMessages": [],
+  "chatThreads": [],
+  "aiMemories": []
+}

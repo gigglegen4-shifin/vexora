@@ -1,0 +1,6 @@
+{
+  "name": "VEXORA",
+  "description": "AI-powered creative agency crafting promotional videos, advertisements, Instagram reels, posters, and bold visual branding. Starting at ₹999.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

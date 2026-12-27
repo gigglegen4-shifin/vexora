@@ -1,0 +1,43 @@
+rules_version = '2';
+
+// Deploy these rules in Firebase Console -> Storage -> Rules
+// after activating Cloud Storage for bucket: gen-lang-client-0070173209.firebasestorage.app
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.email == 'gigglegen4@gmail.com';
+    }
+
+    function isAllowedContentType() {
+      return !request.resource.contentType.matches('application/(x-msdownload|x-sh|x-bat|x-msi|x-dosexec)');
+    }
+
+    // Original-quality user vault files (no arbitrary app-level size cap)
+    match /users/{uid}/files/{fileId}/{allPaths=**} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if isSignedIn()
+                   && request.auth.uid == uid
+                   && isAllowedContentType();
+      allow delete: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+    }
+
+    // Separate preview thumbnails (original files are never modified)
+    match /users/{uid}/thumbs/{fileId}.webp {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if isSignedIn()
+                   && request.auth.uid == uid
+                   && request.resource.contentType == 'image/webp'
+                   && request.resource.size <= 5 * 1024 * 1024;
+      allow delete: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+    }
+
+    // Default deny everything else
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,256 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User workspace profile, quota settings, role, and preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 200 },
+        "photoUrl": { "type": "string", "maxLength": 1000 },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "storageQuotaBytes": { "type": "number" },
+        "storageUsedBytes": { "type": "number" },
+        "bio": { "type": "string", "maxLength": 500 },
+        "themePreference": { "type": "string", "enum": ["dark", "light"] },
+        "notifyUploads": { "type": "boolean" },
+        "notifyStorage": { "type": "boolean" },
+        "notifyAi": { "type": "boolean" },
+        "defaultSharePermission": { "type": "string", "enum": ["view", "download"] },
+        "trashRetentionDays": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "status", "storageQuotaBytes", "storageUsedBytes", "createdAt", "updatedAt"]
+    },
+    "MediaItem": {
+      "title": "MediaItem",
+      "description": "Metadata for an uploaded or AI-generated image, video, document, audio, archive, or other file stored in cloud vault.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "originalName": { "type": "string", "maxLength": 240 },
+        "category": { "type": "string", "enum": ["image", "video", "document", "audio", "archive", "other"] },
+        "mimeType": { "type": "string", "maxLength": 160 },
+        "extension": { "type": "string", "maxLength": 24 },
+        "sizeBytes": { "type": "number" },
+        "storageKey": { "type": "string", "maxLength": 200 },
+        "hasThumbnail": { "type": "boolean" },
+        "sha256": { "type": "string", "maxLength": 64 },
+        "folderId": { "type": "string", "maxLength": 128 },
+        "description": { "type": "string", "maxLength": 1500 },
+        "tags": { "type": "array" },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "durationSec": { "type": "number" },
+        "isFavorite": { "type": "boolean" },
+        "isTrashed": { "type": "boolean" },
+        "trashedAt": { "type": "string", "format": "date-time" },
+        "lastOpenedAt": { "type": "string", "format": "date-time" },
+        "watchProgressSec": { "type": "number" },
+        "source": { "type": "string", "enum": ["upload", "ai_image", "ai_video", "tool_export"] },
+        "aiPrompt": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "category", "mimeType", "sizeBytes", "storageKey", "isFavorite", "isTrashed", "source", "createdAt", "updatedAt"]
+    },
+    "Folder": {
+      "title": "Folder",
+      "description": "Hierarchical folder with customizable color, icon, and nesting.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "parentId": { "type": "string", "maxLength": 128 },
+        "color": { "type": "string", "maxLength": 20 },
+        "icon": { "type": "string", "maxLength": 40 },
+        "description": { "type": "string", "maxLength": 500 },
+        "isFavorite": { "type": "boolean" },
+        "isTrashed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "parentId", "color", "icon", "isFavorite", "isTrashed", "createdAt", "updatedAt"]
+    },
+    "Collection": {
+      "title": "Collection",
+      "description": "Curated creative collection grouping images, videos, files, and prompts.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 600 },
+        "coverItemId": { "type": "string", "maxLength": 128 },
+        "visibility": { "type": "string", "enum": ["private", "shared"] },
+        "itemIds": { "type": "array" },
+        "promptIds": { "type": "array" },
+        "isTrashed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "visibility", "itemIds", "promptIds", "isTrashed", "createdAt", "updatedAt"]
+    },
+    "Prompt": {
+      "title": "Prompt",
+      "description": "Reusable AI prompt template organized by category and tags.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "category": { "type": "string", "maxLength": 60 },
+        "tags": { "type": "array" },
+        "isFavorite": { "type": "boolean" },
+        "usageCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "content", "category", "tags", "isFavorite", "usageCount", "createdAt", "updatedAt"]
+    },
+    "ShareLink": {
+      "title": "ShareLink",
+      "description": "Secure share token record with optional expiry, password flag, and permissions.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "targetType": { "type": "string", "enum": ["file", "folder", "collection"] },
+        "targetName": { "type": "string", "maxLength": 240 },
+        "token": { "type": "string", "maxLength": 128 },
+        "permission": { "type": "string", "enum": ["view", "download"] },
+        "hasPassword": { "type": "boolean" },
+        "expiresAt": { "type": "string", "maxLength": 64 },
+        "revoked": { "type": "boolean" },
+        "downloadCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "targetId", "targetType", "targetName", "token", "permission", "hasPassword", "revoked", "downloadCount", "createdAt"]
+    },
+    "BackupRecord": {
+      "title": "BackupRecord",
+      "description": "Real metadata/archive backup history record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "backupId": { "type": "string", "maxLength": 128 },
+        "label": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "enum": ["completed", "failed"] },
+        "itemCount": { "type": "number" },
+        "sizeBytes": { "type": "number" },
+        "downloadPath": { "type": "string", "maxLength": 300 },
+        "errorMessage": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "backupId", "label", "status", "itemCount", "sizeBytes", "createdAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "User notification entry for uploads, storage, AI, shares, and backups.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "message": { "type": "string", "maxLength": 500 },
+        "type": { "type": "string", "enum": ["upload", "storage", "ai", "share", "backup", "security", "system"] },
+        "severity": { "type": "string", "enum": ["info", "success", "warning", "error"] },
+        "isRead": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "message", "type", "severity", "isRead", "createdAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Timestamped audit entry for user workspace actions.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "action": { "type": "string", "maxLength": 80 },
+        "targetName": { "type": "string", "maxLength": 240 },
+        "targetType": { "type": "string", "maxLength": 40 },
+        "details": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "action", "targetName", "targetType", "createdAt"]
+    },
+    "AiGeneration": {
+      "title": "AiGeneration",
+      "description": "Record of a real AI Studio generation request.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "kind": { "type": "string", "enum": ["chat", "image", "video", "prompt", "analyze"] },
+        "model": { "type": "string", "maxLength": 100 },
+        "prompt": { "type": "string", "maxLength": 3000 },
+        "outputSummary": { "type": "string", "maxLength": 4000 },
+        "savedMediaId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["completed", "failed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "kind", "model", "prompt", "status", "createdAt"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Contact inquiry sent from the VEXORA Contact Us page.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 200 },
+        "subject": { "type": "string", "maxLength": 160 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 2500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "email", "subject", "message", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/userProfiles/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User workspace profile and quota record keyed by Firebase Auth UID."
+    },
+    "/mediaItems/{itemId}": {
+      "schema": { "$ref": "#/entities/MediaItem" },
+      "description": "Metadata for every image, video, document, audio, archive, and other file."
+    },
+    "/folders/{folderId}": {
+      "schema": { "$ref": "#/entities/Folder" },
+      "description": "Hierarchical folders with nesting and custom colors/icons."
+    },
+    "/collections/{collectionId}": {
+      "schema": { "$ref": "#/entities/Collection" },
+      "description": "Curated creative collections."
+    },
+    "/prompts/{promptId}": {
+      "schema": { "$ref": "#/entities/Prompt" },
+      "description": "Reusable prompt library items."
+    },
+    "/shareLinks/{linkId}": {
+      "schema": { "$ref": "#/entities/ShareLink" },
+      "description": "Secure outgoing share link records."
+    },
+    "/backups/{backupDocId}": {
+      "schema": { "$ref": "#/entities/BackupRecord" },
+      "description": "User backup archive history."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "User notification center entries."
+    },
+    "/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "User activity history log."
+    },
+    "/aiGenerations/{genId}": {
+      "schema": { "$ref": "#/entities/AiGeneration" },
+      "description": "AI Studio generation history."
+    },
+    "/contactMessages/{msgId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Submitted contact inquiries."
+    }
+  }
+}
